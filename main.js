@@ -199,13 +199,8 @@
     closeButton.addEventListener("click", closeLightbox);
 
     lightbox.addEventListener("click", (event) => {
-      const rect = lightbox.getBoundingClientRect();
-      const inside =
-        event.clientX >= rect.left &&
-        event.clientX <= rect.right &&
-        event.clientY >= rect.top &&
-        event.clientY <= rect.bottom;
-      if (!inside) closeLightbox();
+      // A backdrop click targets the dialog itself; keyboard clicks have no usable coordinates.
+      if (event.target === lightbox) closeLightbox();
     });
 
     lightbox.addEventListener("keydown", (event) => {
