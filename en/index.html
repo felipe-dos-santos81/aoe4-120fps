@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How DeepSeek V4.1 Flash 1412 Helped Me Run Age of Empires IV at 120 FPS on a Mac</title>
+  <meta name="description" content="A field report: how profiling, binary analysis, and DeepSeek V4.1 Flash 1412 took Age of Empires IV on an M3 Max from 37 FPS to 120 FPS.">
+  <meta name="author" content="Felipe dos Santos">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#10201b">
+  <link rel="canonical" href="https://felipe-dos-santos81.github.io/aoe4-120fps/en/">
+  <link rel="alternate" hreflang="en" href="https://felipe-dos-santos81.github.io/aoe4-120fps/en/">
+  <link rel="alternate" hreflang="pt-BR" href="https://felipe-dos-santos81.github.io/aoe4-120fps/">
+  <link rel="alternate" hreflang="x-default" href="https://felipe-dos-santos81.github.io/aoe4-120fps/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:site_name" content="AoE4 / 120 FPS">
+  <meta property="og:title" content="How DeepSeek V4.1 Flash 1412 Helped Me Run Age of Empires IV at 120 FPS on a Mac">
+  <meta property="og:description" content="From 37 FPS to the display limit by removing a CPU bottleneck, not a graphics one.">
+  <meta property="og:url" content="https://felipe-dos-santos81.github.io/aoe4-120fps/en/">
+  <meta property="og:image" content="https://felipe-dos-santos81.github.io/aoe4-120fps/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AoE4 at 120 FPS: a 27 millisecond frame becomes an 8.3 millisecond frame.">
+  <meta property="article:published_time" content="2026-12-29">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How DeepSeek V4.1 Flash 1412 Helped Me Run Age of Empires IV at 120 FPS on a Mac">
+  <meta name="twitter:description" content="From 37 FPS to the display limit by removing a CPU bottleneck, not a graphics one.">
+  <meta name="twitter:image" content="https://felipe-dos-santos81.github.io/aoe4-120fps/assets/og-card.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700;800&amp;family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&amp;family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400;1,7..72,500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "How DeepSeek V4.1 Flash 1412 Helped Me Run Age of Empires IV at 120 FPS on a Mac",
+    "description": "A field report: how profiling, binary analysis, and DeepSeek V4.1 Flash 1412 took Age of Empires IV on an M3 Max from 37 FPS to 120 FPS.",
+    "datePublished": "2026-12-29",
+    "inLanguage": "en",
+    "author": {
+      "@type": "Person",
+      "name": "Felipe dos Santos",
+      "url": "https://github.com/felipe-dos-santos81"
+    },
+    "mainEntityOfPage": "https://felipe-dos-santos81.github.io/aoe4-120fps/en/",
+    "image": "https://felipe-dos-santos81.github.io/aoe4-120fps/assets/og-card.png"
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to article</a>
+  <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+
+  <header class="site-header" id="top">
+    <div class="header-inner">
+      <a class="wordmark" href="#top" aria-label="AoE4 at 120 FPS, back to top">
+        <span class="wordmark-mark" aria-hidden="true"><i></i><i></i></span>
+        <span class="wordmark-text">AOE4 <span>/</span> 120 FPS</span>
+      </a>
+      <div class="header-meta">
+        <span class="header-date">Field note 001 &middot; 29 Dec 2026</span>
+        <nav class="lang-switch" aria-label="Language">
+          <a href="./" hreflang="en" lang="en" aria-current="page">EN</a>
+          <a href="../" hreflang="pt-BR" lang="pt-BR">PT</a>
+        </nav>
+        <a class="gh-link" href="https://github.com/felipe-dos-santos81/aoe4-120fps" target="_blank" rel="noopener noreferrer">
+          GitHub
+          <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 9L9 3M9 3H4.5M9 3V7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-inner">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Mac performance field report</p>
+            <h1 id="title">How <span class="h1-model">DeepSeek V4.1 Flash 1412</span> helped me run <em>Age of Empires IV</em> at <span class="h1-fps">120 FPS</span> on a Mac</h1>
+            <p class="deck">From 37 FPS to the display limit by removing a CPU bottleneck, not a graphics one.</p>
+            <div class="hero-meta">
+              <span class="byline">By Felipe dos Santos</span>
+              <ul class="spec-list" aria-label="Test setup">
+                <li>M3 Max</li>
+                <li>Wine 11.0</li>
+                <li>D3DMetal 4</li>
+                <li>Rosetta</li>
+                <li>1352 &times; 845</li>
+              </ul>
+            </div>
+          </div>
+
+          <figure class="frame-ruler" aria-labelledby="ruler-caption">
+            <figcaption class="ruler-top" id="ruler-caption">
+              <span class="mono-label">Frame budget</span>
+              <span class="ruler-note">ms per frame &middot; 120 Hz = 8.3 ms</span>
+            </figcaption>
+
+            <div class="ruler-meta" aria-hidden="true">
+              <span></span>
+              <div class="budget-marker"><span>120 Hz budget</span></div>
+            </div>
+
+            <div class="ruler-row ruler-row--before">
+              <div class="ruler-label">
+                <span class="tag tag--before">Before</span>
+                <span class="fps-pair"><strong class="fps-num">37</strong><span class="fps-unit">FPS</span></span>
+                <span class="ruler-ms">~27.0 ms</span>
+              </div>
+              <div class="ruler-track" role="img" aria-label="Before: a 27 millisecond frame. About 8 milliseconds of GPU work and about 19 milliseconds of trap and wait overhead.">
+                <div class="bar bar--before" aria-hidden="true">
+                  <div class="bar-seg bar-seg--gpu"><span>GPU ~8 ms</span></div>
+                  <div class="bar-seg bar-seg--wait"><span>Trap + wait ~19 ms</span></div>
+                </div>
+                <span class="budget-line" aria-hidden="true"></span>
+              </div>
+            </div>
+
+            <div class="ruler-row ruler-row--after">
+              <div class="ruler-label">
+                <span class="tag tag--after">After</span>
+                <span class="fps-pair"><strong class="fps-num">120</strong><span class="fps-unit">FPS</span></span>
+                <span class="ruler-ms">~8.3 ms</span>
+              </div>
+              <div class="ruler-track" role="img" aria-label="After: an 8.3 millisecond frame, filled almost entirely by about 8 milliseconds of GPU work.">
+                <div class="bar bar--after" aria-hidden="true">
+                  <div class="bar-seg bar-seg--gpu"><span>GPU ~8 ms</span></div>
+                  <div class="bar-seg bar-seg--rest"></div>
+                </div>
+                <span class="budget-line" aria-hidden="true"></span>
+              </div>
+            </div>
+
+            <div class="ruler-axis" aria-hidden="true">
+              <span></span>
+              <div class="axis-scale"><span>0</span><span>10</span><span>20</span><span>30 ms</span></div>
+            </div>
+
+            <p class="ruler-source">Approximate split from the measured 35&ndash;38 FPS and ~8 ms GPU time. The screen caps output at 120 FPS.</p>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="tldr" id="tldr" aria-labelledby="tldr-title">
+      <div class="tldr-inner">
+        <div class="tldr-head">
+          <p class="eyebrow eyebrow--dark">The short version</p>
+          <h2 id="tldr-title">TL;DR</h2>
+        </div>
+        <div class="tldr-grid">
+          <div class="tldr-item">
+            <span class="tldr-label">Problem</span>
+            <p><em>Age of Empires IV: Anniversary Edition</em> has no native Mac version. On an M3 Max MacBook Pro, the game ran through Wine, D3DMetal, and Rosetta at 36&ndash;38 FPS, while the GPU needed only about 8 ms per frame. Arxan/Aegis code protection raised thousands of deliberate illegal-instruction exceptions (traps) per second, and Rosetta handled each one slowly. The game also required the Windows Steam client.</p>
+          </div>
+          <div class="tldr-item">
+            <span class="tldr-label">Fix</span>
+            <p>With DeepSeek V4.1 Flash 1412 as my analysis and coding partner, I rebuilt the protected code in plaintext, disabled the Aegis runtime, and removed the Steam launch dependency.</p>
+          </div>
+          <div class="tldr-item">
+            <span class="tldr-label">Result</span>
+            <p>The tested one-versus-one skirmish ran at 120 FPS, the display limit. Match loading fell from 95&ndash;163 seconds to 15 seconds. The large Agincourt battle ran at 85&ndash;95 FPS and was limited by laptop power, not the old CPU bottleneck.</p>
+          </div>
+          <div class="tldr-item">
+            <span class="tldr-label">Scope</span>
+            <p>One locally owned copy, one M3 Max Mac, offline play, at 1352&times;845 on High quality. This is a local experiment, not a supported Mac port.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="page-grid">
+      <aside class="rail" aria-label="On this page">
+        <nav class="toc" aria-label="Contents">
+          <span class="mono-label">Contents</span>
+          <ol>
+            <li><a href="#tldr">TL;DR</a></li>
+            <li><a href="#tools">Tools used</a></li>
+            <li><a href="#problem">Problem</a></li>
+            <li><a href="#fixes">Fix steps</a></li>
+            <li><a href="#result">Result</a></li>
+            <li><a href="#captures">Captures</a></li>
+            <li><a href="#conclusion">Conclusion</a></li>
+          </ol>
+        </nav>
+        <div class="rail-meter" aria-hidden="true">
+          <span class="mono-label">Measured</span>
+          <div class="rail-meter-nums"><span>37</span><i>&rarr;</i><span>120</span></div>
+          <span class="rail-meter-unit">FPS &middot; small skirmish</span>
+        </div>
+      </aside>
+
+      <article class="article">
+        <section class="section" id="tools" aria-labelledby="tools-title">
+          <header class="section-head">
+            <span class="section-tag">Kit</span>
+            <h2 id="tools-title">Tools used</h2>
+          </header>
+
+          <dl class="kit">
+            <div class="kit-row kit-row--feature">
+              <dt>Analysis and coding</dt>
+              <dd>DeepSeek V4.1 Flash 1412</dd>
+            </div>
+            <div class="kit-row">
+              <dt>Mac and runtime</dt>
+              <dd>14-inch MacBook Pro with M3 Max, 36 GB RAM, macOS 27.3; Wine 11.0; Apple D3DMetal 4.0 beta 4; Rosetta</dd>
+            </div>
+            <div class="kit-row">
+              <dt>Performance measurement</dt>
+              <dd><code>metalperftrace</code>; Instruments (<code>xctrace</code>); small C programs that read GPU clock, power, fan speed, and temperature</dd>
+            </div>
+            <div class="kit-row">
+              <dt>Binary analysis</dt>
+              <dd>Ghidra; Python with Capstone; runtime dumps (<code>run7</code> and <code>d_run3</code>); Wine and game logs</dd>
+            </div>
+            <div class="kit-row">
+              <dt>Playability</dt>
+              <dd><code>edge.exe</code>, a small Windows helper for edge scrolling</dd>
+            </div>
+          </dl>
+
+          <p class="settings-note">Test settings: 1352&times;845 window, no Retina scaling, High quality, 100% scale, and V-sync on unless noted. Game version: 17.1.12465.0.</p>
+        </section>
+
+        <section class="section" id="problem" aria-labelledby="problem-title">
+          <header class="section-head">
+            <span class="section-tag">Diagnosis</span>
+            <h2 id="problem-title">Problem statement</h2>
+          </header>
+
+          <p class="lede">Two separate problems blocked the game from reaching 120 FPS.</p>
+
+          <p>The first was performance. A settled skirmish ran at 35&ndash;38 FPS, or about 27 ms per frame. The GPU finished its work in about 8 ms. The main thread was blocked 53% of the time, mostly waiting for Rosetta's single exception thread to handle deliberate illegal-instruction traps. In a recording that slowed the game, the main thread raised about 8,500 traps per second, and a second protection thread raised about 6,800. Each trap cost 22&ndash;29 microseconds through Wine and Rosetta.</p>
+
+          <div class="table-wrap" role="region" aria-label="Measurements on the unmodified game" tabindex="0">
+            <table class="data-table table--measure">
+              <caption>Measurement on the unmodified game</caption>
+              <tbody>
+                <tr><th scope="row">Skirmish frame rate</th><td>35&ndash;38 FPS</td></tr>
+                <tr><th scope="row">GPU time per frame</th><td>about 8 ms</td></tr>
+                <tr><th scope="row">Main thread blocked</th><td>53%</td></tr>
+                <tr><th scope="row">Traps per second</th><td>about 8,500 main, 6,800 protection thread (while recording)</td></tr>
+                <tr><th scope="row">Cost per trap under Wine and Rosetta</th><td>22&ndash;29 microseconds</td></tr>
+                <tr><th scope="row">Encrypted code pages in the file</th><td>9,973 of 22,571 (44%)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>This was not an AVX2 problem: only about 1 in 4,000 readable instructions used it. The GPU had headroom. Metal versions, V-sync, and Rosetta settings gave no meaningful gain, and Wine added only 1&ndash;3 microseconds per trap. The scrambled code, self-modifying pages, and encrypted function bodies pointed to Arxan/Aegis protection.</p>
+
+          <div class="ruled-out" aria-label="Suspects ruled out">
+            <div class="ruled-item">
+              <span class="ruled-label">AVX2</span>
+              <span class="ruled-value">1 in 4,000 instructions</span>
+            </div>
+            <div class="ruled-item">
+              <span class="ruled-label">GPU</span>
+              <span class="ruled-value">~8 ms of a 27 ms frame</span>
+            </div>
+            <div class="ruled-item">
+              <span class="ruled-label">Metal / V-sync / Rosetta</span>
+              <span class="ruled-value">No meaningful gain</span>
+            </div>
+            <div class="ruled-item">
+              <span class="ruled-label">Wine overhead</span>
+              <span class="ruled-value">Only 1&ndash;3 &micro;s per trap</span>
+            </div>
+          </div>
+
+          <p class="ruled-caption">What the measurements ruled out.</p>
+
+          <p>The second problem was access. The wrapper launched the game through the Windows Steam client, which the game required. Edge scrolling also needed a fix because the pointer could leave the game window.</p>
+        </section>
+
+        <section class="section" id="fixes" aria-labelledby="fixes-title">
+          <header class="section-head">
+            <span class="section-tag">Procedure</span>
+            <h2 id="fixes-title">Concise fix steps</h2>
+          </header>
+
+          <p class="lede">DeepSeek V4.1 Flash 1412 was the analysis and coding partner throughout. It helped read disassembly and memory dumps, write and debug Python and C tools, test hypotheses against runtime logs, and trace the final startup crash. I supplied the owned game copy, the measurements, and the final go/no-go checks. Every change had to pass a real launch test.</p>
+
+          <ol class="steps">
+            <li class="step">
+              <span class="step-num" aria-hidden="true">01</span>
+              <div class="step-body">
+                <h3>Measure first and rule out false causes.</h3>
+                <p>Confirm the frame time, GPU time, trap counts, page-fault rate, and Rosetta memory use. Check AVX2 use and graphics settings. This kept the work focused on the main thread and the protection code.</p>
+              </div>
+            </li>
+
+            <li class="step">
+              <span class="step-num" aria-hidden="true">02</span>
+              <div class="step-body">
+                <h3>Remove Steam from the launch path.</h3>
+                <p>I removed the Windows Steam client dependency for my own offline copy, keeping my existing profile, saves, and the public branch build ID (<code>27519645</code>).</p>
+              </div>
+            </li>
+
+            <li class="step">
+              <span class="step-num" aria-hidden="true">03</span>
+              <div class="step-body">
+                <h3>Map the two Aegis layers.</h3>
+                <p>The first layer held 175,772 trap sites in <code>.text</code>, each with an invalid instruction in place of real code. A vectored exception handler decoded the original instruction from metadata and single-stepped it. The second layer held 175 encrypted function bodies. A dispatcher decrypted each body into a buffer on every call, ran it, and trapped on exit. The runtime also started a worker/watchdog thread and ran liveness checks.</p>
+                <aside class="ai-note" aria-label="How DeepSeek helped">
+                  <span class="ai-label">DeepSeek's help</span>
+                  <p>It helped turn the dumps, disassembly, and logs into this working model of the protection.</p>
+                </aside>
+              </div>
+            </li>
+
+            <li class="step">
+              <span class="step-num" aria-hidden="true">04</span>
+              <div class="step-body">
+                <h3>Rebuild <code>.text</code> offline.</h3>
+                <p>Use the <code>run7</code> metadata and the <code>d_run3</code> runtime dump. Decode all 175,772 trap records into valid x86-64 instructions and write them over the trap sites. Decrypt all 175 function bodies in place. Validation found zero bad record sites. Eighteen leftover <code>.pdata</code> entries turned out to be data and RVA tables, not functions. The result is ordinary code that needs no trap handler.</p>
+                <aside class="ai-note" aria-label="How DeepSeek helped">
+                  <span class="ai-label">DeepSeek's help</span>
+                  <p>It helped write and iterate the reconstruction and validation scripts.</p>
+                </aside>
+              </div>
+            </li>
+
+            <li class="step">
+              <span class="step-num" aria-hidden="true">05</span>
+              <div class="step-body">
+                <h3>Disable the Aegis runtime.</h3>
+                <p>Patch the seven static initializer entry points to a single <code>ret</code> (<code>0xC3</code>). The Aegis exception handler is never registered, the watchdog thread never starts, and the runtime never modifies code.</p>
+                <p>The first build still crashed with <code>RIP = 0</code> and <code>RSP = 0</code>. The cause was a protected CRT helper at <code>0x409bf9f</code>. It called <code>0x3f5f384</code>, which checked whether the watchdog thread handle at <code>0x7cd1188</code> was alive with <code>WaitForSingleObject(handle, 0)</code>. With the watchdog gone, the check failed and a fail-fast stub zeroed the stack pointer and jumped through zero. The fix was one three-byte patch at <code>0x3f5f384</code>:</p>
+                <div class="code-block">
+                  <button class="copy-btn" type="button" data-copy-target="watchdog-code" hidden>Copy</button>
+                  <pre><code id="watchdog-code">xor eax, eax    <span class="comment">; 33 C0</span>
+ret             <span class="comment">; C3</span></code></pre>
+                </div>
+                <p>One unrelated hash-based syscall guard stayed in place because the game's own syscall wrappers use it.</p>
+                <aside class="ai-note" aria-label="How DeepSeek helped">
+                  <span class="ai-label">DeepSeek's help</span>
+                  <p>It helped trace this crash from the fail-fast stub back to the watchdog liveness check and confirm the minimal patch.</p>
+                </aside>
+              </div>
+            </li>
+
+            <li class="step">
+              <span class="step-num" aria-hidden="true">06</span>
+              <div class="step-body">
+                <h3>Restore edge scrolling and verify the whole path.</h3>
+                <p>Run <code>edge.exe</code> beside the game. About 60 times per second, when the game is in front, no mouse button is held, and the pointer is within 32 points outside the window, it posts the nearest edge pixel to the game. It never moves the real pointer or changes game files. Verify the launch, the main menu, and <em>The Battle of Tinchebray</em> in normal gameplay. <code>warnings.log</code> must show no trap or anti-tamper crash.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="section" id="result" aria-labelledby="result-title">
+          <header class="section-head">
+            <span class="section-tag">Readout</span>
+            <h2 id="result-title">Result</h2>
+          </header>
+
+          <div class="table-wrap" role="region" aria-label="Before and after measurements" tabindex="0">
+            <table class="data-table table--result">
+              <caption>Tested skirmish &middot; M3 Max &middot; 1352&times;845 &middot; High quality</caption>
+              <thead>
+                <tr><th scope="col">Measurement</th><th scope="col">Unmodified</th><th scope="col">After the fix</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Small skirmish</td><td data-label="Unmodified"><span class="td-value">36&ndash;38 FPS</span></td><td data-label="After the fix"><span class="td-value"><strong>120 FPS</strong> <span class="table-note">(display limit)</span></span></td></tr>
+                <tr><td>Loading that match</td><td data-label="Unmodified"><span class="td-value">95&ndash;163 seconds</span></td><td data-label="After the fix"><span class="td-value">15 seconds</span></td></tr>
+                <tr><td>Page faults per second</td><td data-label="Unmodified"><span class="td-value">about 43,000</span></td><td data-label="After the fix"><span class="td-value">about 300</span></td></tr>
+                <tr><td>Memory held by Rosetta</td><td data-label="Unmodified"><span class="td-value">1.8 GB after 7 minutes</span></td><td data-label="After the fix"><span class="td-value">about 0.04 GB, no growth</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>The comparison is not perfectly controlled: the Steam-free build and the rebuilt executable arrived close together. Even so, the result matches the earlier diagnosis. Removing the exception-driven decoder from the hot path removed the wait.</p>
+
+          <div class="limit-note">
+            <span class="limit-label">The next limit &middot; Agincourt</span>
+            <p>The large Agincourt battle showed a different limit. It ran at 85&ndash;95 FPS, with both main threads under 45% busy. The GPU was busy 99% of the time but held between about 930 and 1,140 MHz, while total laptop power stayed around 55&ndash;72 W with both fans at full speed. The next limit was the laptop's sustained power budget, not the old trap overhead.</p>
+          </div>
+        </section>
+
+        <section class="section captures" id="captures" aria-labelledby="captures-title">
+          <header class="section-head">
+            <span class="section-tag">Evidence</span>
+            <h2 id="captures-title">Captures</h2>
+          </header>
+
+          <p class="lede">Three short clips with the live Metal Performance HUD, plus the Graphics settings behind the test.</p>
+
+          <div class="reel" data-reel>
+            <div class="reel-stage">
+              <video id="capture-video" class="reel-video" controls preload="metadata" playsinline width="1352" height="844" poster="../assets/captures/poster-01.jpg" src="../assets/captures/aoe4-gameplay-fps-pan-01.mp4" aria-label="Town centre pan gameplay clip with Metal Performance HUD">
+                Your browser cannot play this video. <a href="../assets/captures/aoe4-gameplay-fps-pan-01.mp4">Download clip 01</a>.
+              </video>
+            </div>
+            <div class="reel-side">
+              <div class="reel-side-head">
+                <span class="mono-label">Capture reel</span>
+                <span class="reel-count">3 clips &middot; 11 s each</span>
+              </div>
+              <div class="reel-list" role="group" aria-label="Choose a gameplay clip">
+                <button class="reel-btn" type="button" aria-pressed="true"
+                  data-src="../assets/captures/aoe4-gameplay-fps-pan-01.mp4"
+                  data-poster="../assets/captures/poster-01.jpg"
+                  data-title="Town centre pan"
+                  data-description="Skirmish start: the camera pans across the town centre while the live Metal HUD shows about 60 FPS.">
+                  <span class="reel-num" aria-hidden="true">01</span>
+                  <span class="reel-text"><span class="reel-title">Town centre pan</span><span class="reel-sub">HUD live &middot; ~60 FPS</span></span>
+                </button>
+                <button class="reel-btn" type="button" aria-pressed="false"
+                  data-src="../assets/captures/aoe4-gameplay-fps-pan-02.mp4"
+                  data-poster="../assets/captures/poster-02.jpg"
+                  data-title="Wider sweep"
+                  data-description="A wider camera sweep over the town centre, fields, rock and water, with the live Metal HUD in view.">
+                  <span class="reel-num" aria-hidden="true">02</span>
+                  <span class="reel-text"><span class="reel-title">Wider sweep</span><span class="reel-sub">HUD live &middot; ~60 FPS</span></span>
+                </button>
+                <button class="reel-btn" type="button" aria-pressed="false"
+                  data-src="../assets/captures/aoe4-gameplay-fps-worker-03.mp4"
+                  data-poster="../assets/captures/poster-03.jpg"
+                  data-title="Villager on the move"
+                  data-description="A villager is selected and ordered across the base while the live Metal HUD stays at about 60 FPS.">
+                  <span class="reel-num" aria-hidden="true">03</span>
+                  <span class="reel-text"><span class="reel-title">Villager on the move</span><span class="reel-sub">HUD live &middot; ~60 FPS</span></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p class="reel-caption"><span class="reel-caption-label">Now showing</span><span id="reel-caption-text">Skirmish start: the camera pans across the town centre while the live Metal HUD shows about 60 FPS.</span></p>
+
+          <div class="capture-note">
+            <span class="capture-note-label">Capture notes</span>
+            <p>Recorded at 1352&times;845 on this session's 60 Hz Screen Sharing display, so the live Metal HUD reads about 60 FPS. The 120 FPS test ran on the built-in 120 Hz display. Clips are silent; the FPS overlay is part of the capture, not added in post.</p>
+          </div>
+
+          <h3 class="capture-subhead">Graphics settings <span>3 screenshots &middot; tap to enlarge</span></h3>
+
+          <div class="settings-strip" data-gallery>
+            <a class="shot" href="../assets/captures/aoe4-graphics-settings-01-display.png" target="_blank" rel="noopener"
+              data-full="../assets/captures/aoe4-graphics-settings-01-display.png"
+              data-title="Display &amp; image preset"
+              data-caption="Windowed, 1920&times;1080, 100% gameplay scale, Image Quality High, HDR Off.">
+              <span class="shot-frame">
+                <img src="../assets/captures/aoe4-graphics-settings-01-display.png" width="1352" height="845" loading="lazy" alt="Age of Empires IV Graphics settings showing Display options and Image Quality set to High.">
+                <span class="shot-zoom" aria-hidden="true">Open</span>
+              </span>
+              <span class="shot-meta"><span class="shot-num">01</span><span class="shot-title">Display &amp; image preset</span></span>
+            </a>
+            <a class="shot" href="../assets/captures/aoe4-graphics-settings-02-quality.png" target="_blank" rel="noopener"
+              data-full="../assets/captures/aoe4-graphics-settings-02-quality.png"
+              data-title="Quality detail"
+              data-caption="Animation, Shadow, Ambient Occlusion, Texture Detail, Geometry Detail, Anti-Aliasing and Physics are all set to High.">
+              <span class="shot-frame">
+                <img src="../assets/captures/aoe4-graphics-settings-02-quality.png" width="1352" height="845" loading="lazy" alt="Age of Empires IV Graphics quality settings with every detail option set to High.">
+                <span class="shot-zoom" aria-hidden="true">Open</span>
+              </span>
+              <span class="shot-meta"><span class="shot-num">02</span><span class="shot-title">Quality detail</span></span>
+            </a>
+            <a class="shot" href="../assets/captures/aoe4-graphics-settings-03-performance.png" target="_blank" rel="noopener"
+              data-full="../assets/captures/aoe4-graphics-settings-03-performance.png"
+              data-title="Frame pacing"
+              data-caption="Detail settings High, Vertical Sync On, Framerate Limit Unlimited, Movie Quality 4K HDR.">
+              <span class="shot-frame">
+                <img src="../assets/captures/aoe4-graphics-settings-03-performance.png" width="1352" height="845" loading="lazy" alt="Age of Empires IV Graphics settings showing Vertical Sync On and Framerate Limit Unlimited.">
+                <span class="shot-zoom" aria-hidden="true">Open</span>
+              </span>
+              <span class="shot-meta"><span class="shot-num">03</span><span class="shot-title">Frame pacing</span></span>
+            </a>
+          </div>
+
+          <p class="shot-note">The Graphics tab scrolls, so these three captures cover the full page. The &ldquo;NVIDIA GeForce RTX 4090&rdquo; device line is the wrapper's spoofed ID; the real GPU is the M3 Max shown in the HUD.</p>
+        </section>
+
+        <section class="section" id="conclusion" aria-labelledby="conclusion-title">
+          <header class="section-head">
+            <span class="section-tag">Outcome</span>
+            <h2 id="conclusion-title">Conclusion</h2>
+          </header>
+
+          <p class="pullquote">Age of Empires IV did not need a faster GPU on this Mac.</p>
+
+          <p>It needed the protection layer out of the hot path and the Steam dependency out of the launch path. DeepSeek V4.1 Flash 1412 helped turn the measurements into scripts, patches, and a repeatable test loop, from the two Aegis tiers to the three-byte watchdog fix.</p>
+
+          <p>The tested skirmish rose from about 37 FPS to 120 FPS, and loading fell from 95&ndash;163 seconds to 15 seconds. That 120 FPS applies to the small match at 1352&times;845 on High; the large battle ran at 85&ndash;95 FPS under a power limit. This was an offline experiment on one locally owned copy, and long sessions, deep campaign saves, and multiplayer remain untested. Even with those limits, it shows how much an AI partner can add when every idea is tied to real measurements, real binaries, and repeated tests.</p>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a class="wordmark" href="#top" aria-label="AoE4 at 120 FPS, back to top">
+          <span class="wordmark-mark" aria-hidden="true"><i></i><i></i></span>
+          <span class="wordmark-text">AOE4 <span>/</span> 120 FPS</span>
+        </a>
+        <p>An independent field report on running Age of Empires IV at 120 FPS on an M3 Max Mac.</p>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-label">Project files</span>
+        <a href="https://github.com/felipe-dos-santos81/aoe4-120fps" target="_blank" rel="noopener noreferrer">GitHub repository <span aria-hidden="true">&#8599;</span></a>
+        <a href="https://github.com/felipe-dos-santos81/aoe4-120fps/blob/main/article.md" target="_blank" rel="noopener noreferrer">Article source <span aria-hidden="true">&#8599;</span></a>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-label">Notes</span>
+        <p>Tested 28&ndash;29 December 2026.<br>No game files are included.</p>
+      </div>
+    </div>
+    <div class="footer-base">
+      <p>Independent write-up. Not affiliated with or endorsed by the game's publishers or DeepSeek.</p>
+      <a href="#top">Back to top <span aria-hidden="true">&#8593;</span></a>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="capture-lightbox" aria-labelledby="lightbox-title">
+    <div class="lightbox-shell">
+      <div class="lightbox-top">
+        <span class="mono-label">Graphics settings</span>
+        <div class="lightbox-controls">
+          <button class="lightbox-btn lightbox-prev" type="button" aria-label="Previous screenshot">&larr; Prev</button>
+          <span class="lightbox-count" id="lightbox-count">1 / 3</span>
+          <button class="lightbox-btn lightbox-next" type="button" aria-label="Next screenshot">Next &rarr;</button>
+          <button class="lightbox-btn lightbox-close" type="button" aria-label="Close screenshot viewer">Close &times;</button>
+        </div>
+      </div>
+      <figure class="lightbox-figure">
+        <div class="lightbox-stage">
+          <img id="lightbox-image" src="../assets/captures/aoe4-graphics-settings-01-display.png" alt="" width="1352" height="845">
+        </div>
+        <figcaption class="lightbox-caption">
+          <strong id="lightbox-title">Display &amp; image preset</strong>
+          <span id="lightbox-caption-text"></span>
+        </figcaption>
+      </figure>
+    </div>
+  </dialog>
+
+  <script src="../main.js" defer></script>
+</body>
+</html>
